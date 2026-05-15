@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Sesli Sohbet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0d0f12;
+            --surface: #161a1f;
+            --surface2: #1e2329;
+            --border: #2a3040;
+            --accent: #4ade80;
+            --accent2: #22d3ee;
+            --danger: #f87171;
+            --muted: #5a6478;
+            --text: #e8ecf0;
+            --text2: #8b95a8;
+        }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(74,222,128,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(74,222,128,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            box-shadow: 0 0 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(74,222,128,0.05);
+            z-index: 1;
+        }
+
+        .header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 32px;
+        }
+
+        .title-block h1 {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .title-block p {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .room-badge {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            background: rgba(74,222,128,0.1);
+            border: 1px solid rgba(74,222,128,0.3);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .room-section {
+            margin-bottom: 24px;
+        }
+
+        .room-section label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text2);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .room-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .room-input-row input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .room-input-row input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 12px rgba(74,222,128,0.2);
+        }
+
+        .room-input-row input::placeholder { color: var(--muted); }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: var(--surface2);
+            border-radius: 10px;
+            margin-bottom: 24px;
+            min-height: 50px;
+            border: 1px solid var(--border);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--muted);
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .status-dot.connected {
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.error {
+            background: var(--danger);
+            box-shadow: 0 0 12px var(--danger);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            color: var(--text2);
+            flex: 1;
+        }
+
+        .user-count {
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--accent);
+            background: rgba(74,222,128,0.1);
+            border: 1px solid rgba(74,222,128,0.3);
+            border-radius: 20px;
+            padding: 4px 12px;
+            display: none;
+        }
+
+        .user-count.visible { display: inline-block; }
+
+        .wave-visual {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 50px;
+            margin-bottom: 24px;
+        }
+
+        .wave-visual.active { display: flex; }
+
+        .wave-bar {
+            width: 4px;
+            border-radius: 2px;
+            background: linear-gradient(180deg, var(--accent2), var(--accent));
+            animation: wave 1s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(1) { animation-delay: 0s; height: 10px; }
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; height: 25px; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; height: 40px; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; height: 35px; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; height: 45px; }
+        .wave-bar:nth-child(6) { animation-delay: 0.3s; height: 30px; }
+        .wave-bar:nth-child(7) { animation-delay: 0.2s; height: 20px; }
+        .wave-bar:nth-child(8) { animation-delay: 0.1s; height: 15px; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.3); opacity: 0.6; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+
+        .peers-section {
+            display: none;
+            margin-bottom: 24px;
+            padding: 16px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .peers-section.visible { display: block; }
+
+        .peers-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .peers-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .peer-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px;
+            background: var(--surface);
+            border-radius: 8px;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--text2);
+            border: 1px solid var(--border);
+            animation: slideIn 0.2s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .peer-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent2);
+            box-shadow: 0 0 6px var(--accent2);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .btn:active { transform: scale(0.96); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-join {
+            background: linear-gradient(135deg, var(--accent), #3bc555);
+            color: #0d0f12;
+            font-weight: 800;
+        }
+
+        .btn-join:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(74,222,128,0.3);
+        }
+
+        .btn-mute {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            display: none;
+            flex: 0 0 auto;
+            width: 50px;
+            padding: 14px;
+            font-size: 18px;
+        }
+
+        .btn-mute.visible { display: flex; }
+        .btn-mute.muted {
+            background: rgba(248,113,113,0.15);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .btn-mute:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: var(--surface);
+        }
+
+        .btn-leave {
+            background: rgba(248,113,113,0.1);
+            border: 1px solid rgba(248,113,113,0.3);
+            color: var(--danger);
+            display: none;
+        }
+
+        .btn-leave.visible { display: flex; }
+        .btn-leave:hover:not(:disabled) {
+            background: rgba(248,113,113,0.2);
+            border-color: var(--danger);
+        }
+
+        #audio-container { display: none; }
+
+        .audio-unlock-banner {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0));
+            background: linear-gradient(180deg, rgba(13,15,18,0.95), #0d0f12);
+            border-top: 1px solid var(--border);
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--text);
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .audio-unlock-banner.visible { display: block; }
+
+        .audio-unlock-banner button {
+            margin-top: 10px;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            color: #0d0f12;
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .audio-unlock-banner button:active { transform: scale(0.98); }
+
+        .mobile-hint {
+            display: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+
+        .mobile-hint.visible { display: block; }
+
+        .https-warning {
+            display: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: #fbbf24;
+            background: rgba(251,191,36,0.08);
+            border: 1px solid rgba(251,191,36,0.3);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .https-warning.visible { display: block; }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 24px;
+                max-width: 100%;
+                border-radius: 12px;
+            }
+
+            .title-block h1 {
+                font-size: 20px;
+            }
+
+            .btn {
+                font-size: 14px;
+                padding: 12px 16px;
+            }
+
+            body {
+                padding: 10px;
+                min-height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="title-block">
+            <h1>🎙️ Sesli Sohbet</h1>
+            <p>WebRTC · Eşten Eşe</p>
+        </div>
+        <div class="room-badge" id="room-display">—</div>
+    </div>
+
+    <div class="https-warning" id="https-warning">
+        ⚠️ <strong>HTTPS veya localhost</strong> gerekli
+    </div>
+
+    <div class="room-section" id="room-section">
+        <label>📍 Oda Adı</label>
+        <div class="room-input-row">
+            <input type="text" id="room-input" placeholder="ör: genel" maxlength="30" value="genel" />
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-dot" id="status-dot"></div>
+        <span class="status-text" id="status-text">Bağlanmaya hazır</span>
+        <span class="user-count" id="user-count"></span>
+    </div>
+
+    <div class="wave-visual" id="wave-visual">
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+    </div>
+
+    <div class="peers-section" id="peers-section">
+        <div class="peers-label">👥 Odadaki Kullanıcılar</div>
+        <div class="peers-list" id="peers-list"></div>
+    </div>
+
+    <div class="btn-row">
+        <button class="btn btn-join" id="join-btn">🎙️ Katıl</button>
+        <button class="btn btn-mute" id="mute-btn" title="Sesi aç/kapat">🎙️</button>
+        <button class="btn btn-leave" id="leave-btn">✕</button>
+    </div>
+
+    <div id="audio-container"></div>
+
+    <p class="mobile-hint" id="mobile-hint"></p>
+</div>
+
+<div class="audio-unlock-banner" id="audio-unlock-banner" aria-live="polite">
+    <span id="audio-unlock-text">Uzak ses gelmiyorsa aşağıya dokunun (telefon kısıtlaması).</span>
+    <button type="button" id="audio-unlock-btn">Ses oynatmayı etkinleştir</button>
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    const joinBtn = document.getElementById('join-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const leaveBtn = document.getElementById('leave-btn');
+    const statusDot = document.getElementById('status-dot');
+    const statusTxt = document.getElementById('status-text');
+    const userCount = document.getElementById('user-count');
+    const waveVis = document.getElementById('wave-visual');
+    const peersSection = document.getElementById('peers-section');
+    const peersList = document.getElementById('peers-list');
+    const roomInput = document.getElementById('room-input');
+    const roomSection = document.getElementById('room-section');
+    const roomDisplay = document.getElementById('room-display');
+    const httpsWarn = document.getElementById('https-warning');
+    const audioContainer = document.getElementById('audio-container');
+    const audioUnlockBanner = document.getElementById('audio-unlock-banner');
+    const audioUnlockBtn = document.getElementById('audio-unlock-btn');
+    const mobileHint = document.getElementById('mobile-hint');
+
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        httpsWarn.classList.add('visible');
+    }
+
+    const peers = {};
+    const pendingAnswers = {}; // ✅ Answer'ları bekle
+    let localStream = null;
+    let isMuted = false;
+    let isConnected = false;
+    let socket = null;
+
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    /** Aynı anda çift offer (glare) önlenir: sadece socket.id küçük olan offer başlatır. */
+    function shouldInitiateOffer(peerId) {
+        return socket && socket.id && peerId && socket.id < peerId;
+    }
+
+    let sharedAudioContext = null;
+
+    /** iOS/Android: uzak ses için tarayıcı kilidini kullanıcı jestiyle aç (await’ten ÖNCE de çağrılabilir). */
+    function unlockPlaybackFromGesture() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+                if (!sharedAudioContext) sharedAudioContext = new AC({ latencyHint: 'interactive' });
+                if (sharedAudioContext.state === 'suspended') {
+                    sharedAudioContext.resume().catch(() => {});
+                }
+                const osc = sharedAudioContext.createOscillator();
+                const gain = sharedAudioContext.createGain();
+                gain.gain.value = 0;
+                osc.connect(gain);
+                gain.connect(sharedAudioContext.destination);
+                osc.start();
+                osc.stop(sharedAudioContext.currentTime + 0.05);
+            }
+        } catch (_) { /* yok say */ }
+
+        audioContainer.querySelectorAll('audio').forEach((a) => {
+            a.muted = false;
+            a.volume = 1;
+            a.play().catch(() => {});
+        });
+    }
+
+    function showAudioUnlockIfNeeded() {
+        if (!isConnected) return;
+        audioUnlockBanner.classList.add('visible');
+    }
+
+    function hideAudioUnlockBanner() {
+        audioUnlockBanner.classList.remove('visible');
+    }
+
+    function nudgeAllRemoteAudio() {
+        unlockPlaybackFromGesture();
+        const audios = audioContainer.querySelectorAll('audio');
+        if (audios.length === 0) {
+            hideAudioUnlockBanner();
+            return;
+        }
+        Promise.allSettled(
+            Array.from(audios).map((a) => {
+                a.muted = false;
+                a.volume = 1;
+                return a.play();
+            })
+        ).then((results) => {
+            const ok = results.some((r) => r.status === 'fulfilled');
+            if (ok) hideAudioUnlockBanner();
+            else showAudioUnlockIfNeeded();
+        });
+    }
+
+    audioUnlockBtn.addEventListener('click', () => {
+        unlockPlaybackFromGesture();
+        nudgeAllRemoteAudio();
+    });
+
+    const rtcConfig = {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' }
+        ],
+        iceTransportPolicy: 'all',
+        bundlePolicy: 'max-bundle',
+        rtcpMuxPolicy: 'require'
+    };
+
+    socket = io({
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000,
+        upgrade: true,
+        rememberTransport: false
+    });
+
+    function setStatus(text, state = '') {
+        statusTxt.textContent = text;
+        statusDot.className = 'status-dot' + (state ? ` ${state}` : '');
+    }
+
+    function shortId(id) {
+        return id.substring(0, 6).toUpperCase();
+    }
+
+    function addPeer(id) {
+        if (document.getElementById('peer-' + id)) return;
+
+        const el = document.createElement('div');
+        el.className = 'peer-item';
+        el.id = 'peer-' + id;
+        el.innerHTML = `
+            <span class="peer-dot"></span>
+            <span>${shortId(id)}</span>
+        `;
+        peersList.appendChild(el);
+        peersSection.classList.add('visible');
+    }
+
+    function removePeer(id) {
+        const el = document.getElementById('peer-' + id);
+        if (el) el.remove();
+        if (peersList.children.length === 0) {
+            peersSection.classList.remove('visible');
+        }
+    }
+
+    function updateUserCount(n) {
+        if (n > 0) {
+            userCount.textContent = `${n} kişi`;
+            userCount.classList.add('visible');
+        } else {
+            userCount.classList.remove('visible');
+        }
+    }
+
+    socket.on('connect', () => {
+        console.log('✅ Socket bağlandı');
+        setStatus('Bağlanmaya hazır');
+    });
+
+    socket.on('connect_error', (error) => {
+        console.error('Bağlantı hatası:', error);
+        setStatus('Sunucuya bağlanılamadı', 'error');
+    });
+
+    socket.on('disconnect', () => {
+        if (isConnected) {
+            setStatus('Sunucudan ayrıldı', 'error');
+        }
+    });
+
+    socket.on('existing-users', (userIds) => {
+        console.log('Mevcut kullanıcılar:', userIds);
+        userIds.forEach(id => {
+            addPeer(id);
+            if (localStream && shouldInitiateOffer(id)) {
+                setTimeout(() => connectToNewUser(id, localStream), 300);
+            }
+        });
+    });
+
+    socket.on('user-connected', (id) => {
+        console.log('Yeni kullanıcı:', id);
+        addPeer(id);
+        if (localStream && shouldInitiateOffer(id)) {
+            setTimeout(() => connectToNewUser(id, localStream), 300);
+        }
+        setStatus('Yeni kullanıcı katıldı', 'connected');
+        setTimeout(() => {
+            if (isConnected) setStatus('Ses iletiliyor...', 'connected');
+        }, 2000);
+    });
+
+    socket.on('user-disconnected', (id) => {
+        console.log('Kullanıcı ayrıldı:', id);
+        if (peers[id]) {
+            peers[id].close();
+            delete peers[id];
+        }
+        delete pendingAnswers[id];
+        removePeer(id);
+        removeAudioStream(id);
+    });
+
+    socket.on('room-count', (n) => {
+        updateUserCount(n);
+    });
+
+    // ✅ OFFER - Responder olur (answer verir)
+    socket.on('offer', (id, description) => {
+        console.log('📨 Offer alındı:', id);
+        if (!localStream) {
+            console.warn('⚠️ Yerel stream yok!');
+            return;
+        }
+
+        const pc = createPeerConnection(id);
+
+        localStream.getTracks().forEach(track => {
+            pc.addTrack(track, localStream);
+        });
+
+        // ✅ Remote SDP'yi set et
+        pc.setRemoteDescription(new RTCSessionDescription(description))
+            .then(() => {
+                console.log('✅ Remote offer set edildi');
+                return pc.createAnswer();
+            })
+            .then(answer => {
+                console.log('✅ Answer oluşturuldu');
+                return pc.setLocalDescription(answer);
+            })
+            .then(() => {
+                console.log('✅ Answer gönderiliyor...');
+                socket.emit('answer', id, pc.localDescription);
+            })
+            .catch(err => {
+                console.error('❌ Answer hatası:', err);
+            });
+    });
+
+    // ✅ ANSWER - Offerer'ı kur
+    socket.on('answer', (id, description) => {
+        console.log('📨 Answer alındı:', id);
+        
+        if (!peers[id]) {
+            console.warn('⚠️ Peer bulunamadı:', id);
+            return;
+        }
+
+        // ✅ Queue'ya ekle, state stabil olana kadar bekle
+        pendingAnswers[id] = description;
+
+        const trySetAnswer = () => {
+            if (!peers[id]) return;
+
+            const pc = peers[id];
+            
+            // ✅ Sadece "have-local-offer" state'inde set et
+            if (pc.signalingState === 'have-local-offer') {
+                pc.setRemoteDescription(new RTCSessionDescription(pendingAnswers[id]))
+                    .then(() => {
+                        console.log('✅ Answer set edildi, bağlantı kurulmuş');
+                        delete pendingAnswers[id];
+                    })
+                    .catch(err => {
+                        console.error('❌ Answer set hatası:', err);
+                        console.error('   State:', pc.signalingState);
+                    });
+            } else {
+                console.log('⏳ State bekleniyor:', pc.signalingState);
+                // 100ms sonra tekrar dene
+                setTimeout(trySetAnswer, 100);
+            }
+        };
+
+        trySetAnswer();
+    });
+
+    socket.on('candidate', (id, candidate) => {
+        if (!peers[id]) {
+            console.warn('⚠️ Peer bulunamadı (candidate):', id);
+            return;
+        }
+
+        peers[id].addIceCandidate(new RTCIceCandidate(candidate))
+            .catch(err => console.error('❌ ICE candidate hatası:', err));
+    });
+
+    function createPeerConnection(id) {
+        if (peers[id]) {
+            peers[id].close();
+        }
+
+        const pc = new RTCPeerConnection(rtcConfig);
+        peers[id] = pc;
+
+        console.log('🔌 PeerConnection oluşturuldu:', id);
+
+        pc.onicecandidate = (event) => {
+            if (event.candidate) {
+                socket.emit('candidate', id, event.candidate);
+            }
+        };
+
+        pc.ontrack = (event) => {
+            console.log('🔊 Track alındı:', id);
+            addAudioStream(id, event.streams[0]);
+        };
+
+        pc.oniceconnectionstatechange = () => {
+            const state = pc.iceConnectionState;
+            console.log('❄️ ICE durumu:', state);
+
+            if (state === 'failed') {
+                console.log('🔄 ICE başarısız, yeniden başlatılıyor');
+                pc.restartIce();
+            }
+        };
+
+        return pc;
+    }
+
+    function connectToNewUser(userId, stream) {
+        console.log('🤝 Yeni kullanıcıya bağlanılıyor:', userId);
+        const pc = createPeerConnection(userId);
+
+        stream.getTracks().forEach(track => {
+            pc.addTrack(track, stream);
+        });
+
+        pc.createOffer({
+            offerToReceiveAudio: true,
+            offerToReceiveVideo: false
+        })
+            .then(sdp => {
+                console.log('✅ Offer oluşturuldu, set ediliyor...');
+                return pc.setLocalDescription(sdp);
+            })
+            .then(() => {
+                console.log('✅ Offer gönderiliyor...');
+                socket.emit('offer', userId, pc.localDescription);
+            })
+            .catch(err => {
+                console.error('❌ Offer hatası:', err);
+            });
+    }
+
+    function addAudioStream(userId, stream) {
+        removeAudioStream(userId);
+
+        const audio = document.createElement('audio');
+        audio.id = 'audio-' + userId;
+        audio.srcObject = stream;
+        audio.autoplay = true;
+        audio.playsinline = true;
+        audio.controls = false;
+        audio.muted = false;
+
+        if (isMobile) {
+            audio.setAttribute('webkit-playsinline', 'true');
+            audio.setAttribute('playsinline', 'true');
+        }
+
+        const tryPlay = () => {
+            audio.muted = false;
+            audio.volume = 1;
+            return audio.play()
+                .then(() => {
+                    console.log('🔊 Audio oynatıldı:', userId);
+                    hideAudioUnlockBanner();
+                })
+                .catch((err) => {
+                    console.warn('⚠️ Audio oynatma hatası:', err);
+                    showAudioUnlockIfNeeded();
+                });
+        };
+
+        audio.onloadedmetadata = () => {
+            console.log('📌 Audio metadata yüklendi:', userId);
+            tryPlay();
+        };
+
+        audio.oncanplay = () => {
+            tryPlay();
+        };
+
+        audioContainer.appendChild(audio);
+        tryPlay();
+        console.log('🎵 Audio öğesi eklendi:', userId);
+    }
+
+    function removeAudioStream(userId) {
+        const el = document.getElementById('audio-' + userId);
+        if (el) {
+            el.pause();
+            el.srcObject = null;
+            el.remove();
+        }
+    }
+
+    async function openMicrophoneWithFallback() {
+        const advancedAudio = {
+            echoCancellation: { ideal: true },
+            noiseSuppression: { ideal: true },
+            autoGainControl: { ideal: true },
+            channelCount: { ideal: 1 }
+        };
+        try {
+            return await navigator.mediaDevices.getUserMedia({
+                audio: advancedAudio,
+                video: false
+            });
+        } catch (e1) {
+            console.warn('Gelişmiş ses kısıtları reddedildi, basit mod deneniyor:', e1);
+            return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        }
+    }
+
+    joinBtn.addEventListener('click', async () => {
+        const room = roomInput.value.trim() || 'genel';
+        if (!socket || !socket.connected) {
+            setStatus('Sunucuya bağlı değil — sayfayı yenileyin', 'error');
+            return;
+        }
+
+        joinBtn.disabled = true;
+        setStatus('Mikrofon erişiliyor...');
+
+        unlockPlaybackFromGesture();
+
+        try {
+            localStream = await openMicrophoneWithFallback();
+
+            console.log('✅ Mikrofon başarılı');
+
+            isConnected = true;
+
+            if (isMobile) {
+                mobileHint.textContent = isIOS
+                    ? 'iPhone/iPad: sessiz anahtarı kapalı olsun. Ses gelmezse alttaki «Ses oynatmayı etkinleştir» düğmesine dokunun.'
+                    : 'Ses gelmezse alttaki «Ses oynatmayı etkinleştir» düğmesine bir kez dokunun. Gürültülü ortamda kulaklık önerilir.';
+                mobileHint.classList.add('visible');
+            }
+
+            roomSection.style.display = 'none';
+            joinBtn.style.display = 'none';
+            muteBtn.classList.add('visible');
+            leaveBtn.classList.add('visible');
+            waveVis.classList.add('active');
+            roomDisplay.textContent = '#' + room;
+            setStatus('Ses iletiliyor...', 'connected');
+
+            socket.emit('ready', room);
+
+            unlockPlaybackFromGesture();
+            setTimeout(nudgeAllRemoteAudio, 400);
+
+        } catch (err) {
+            joinBtn.disabled = false;
+            console.error('❌ Mikrofon hatası:', err);
+
+            if (err.name === 'NotAllowedError') {
+                setStatus('❌ Mikrofon izni reddedildi', 'error');
+                alert('Lütfen tarayıcı ayarlarından mikrofon izni verin');
+            } else if (err.name === 'NotFoundError') {
+                setStatus('❌ Mikrofon bulunamadı', 'error');
+            } else {
+                setStatus('❌ Hata: ' + err.name, 'error');
+            }
+        }
+    });
+
+    muteBtn.addEventListener('click', () => {
+        if (!localStream) return;
+
+        isMuted = !isMuted;
+        localStream.getAudioTracks().forEach(track => {
+            track.enabled = !isMuted;
+        });
+
+        muteBtn.textContent = isMuted ? '🔇' : '🎙️';
+        muteBtn.classList.toggle('muted', isMuted);
+        setStatus(isMuted ? 'Sessiz modda' : 'Ses iletiliyor...', 'connected');
+        nudgeAllRemoteAudio();
+    });
+
+    leaveBtn.addEventListener('click', () => {
+        if (localStream) {
+            localStream.getTracks().forEach(t => t.stop());
+            localStream = null;
+        }
+
+        Object.keys(peers).forEach(id => {
+            peers[id].close();
+            delete peers[id];
+        });
+
+        Object.keys(pendingAnswers).forEach(id => {
+            delete pendingAnswers[id];
+        });
+
+        socket.disconnect();
+
+        isConnected = false;
+        isMuted = false;
+        waveVis.classList.remove('active');
+        muteBtn.classList.remove('visible', 'muted');
+        leaveBtn.classList.remove('visible');
+        joinBtn.style.display = '';
+        joinBtn.disabled = false;
+        roomSection.style.display = '';
+        roomDisplay.textContent = '—';
+        peersList.innerHTML = '';
+        peersSection.classList.remove('visible');
+        userCount.classList.remove('visible');
+        setStatus('Bağlanmaya hazır');
+
+        socket.connect();
+        hideAudioUnlockBanner();
+        mobileHint.classList.remove('visible');
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && isConnected) {
+            e.preventDefault();
+            muteBtn.click();
+        }
+        if (e.code === 'Enter' && !isConnected && roomInput === document.activeElement) {
+            joinBtn.click();
+        }
+    });
+
+    console.log('📱 Cihaz:', isMobile ? 'Mobil' : 'Masaüstü');
+
+    document.body.addEventListener(
+        'touchend',
+        () => {
+            if (isConnected) nudgeAllRemoteAudio();
+        },
+        { passive: true }
+    );
+</script>
+
+</body>
+</html>
